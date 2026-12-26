@@ -159,15 +159,29 @@ plot_regression_diagnostics <- function(diagnostics, title = "Regression Diagnos
   }
   
   diagnostics <- diagnostics[order(diagnostics$period), ]
-  periods <- as.factor(diagnostics$period)
-  period_levels <- levels(periods)
-  
-  get_year_start_periods <- function(periods) {
-    years <- sub("[^0-9].*$", "", periods)
-    periods[!duplicated(years)]
+  period_levels <- unique(as.character(diagnostics$period))
+
+  select_x_ticks <- function(periods, max_ticks = 15L) {
+    if (length(periods) == 0L) {
+      return(list(indices = integer(0), labels = character(0)))
+    }
+    years <- ifelse(grepl("^[0-9]{4}", periods), substr(periods, 1, 4), periods)
+    tick_periods <- periods[!duplicated(years)]
+    tick_indices <- match(tick_periods, periods)
+
+    min_gap <- length(periods) / max_ticks
+    kept <- tick_indices[1L]
+    for (idx in tick_indices[-1L]) {
+      if (idx - kept[length(kept)] >= min_gap - 1e-9) {
+        kept <- c(kept, idx)
+      }
+    }
+
+    list(indices = kept, labels = periods[kept])
   }
-  year_start_periods <- get_year_start_periods(period_levels)
-  year_start_indices <- match(year_start_periods, period_levels)
+  x_ticks <- select_x_ticks(period_levels)
+  year_start_indices <- x_ticks$indices
+  year_start_periods <- x_ticks$labels
   
   # Colors
   soft_green <- rgb(0, 1, 0, 0.1)
